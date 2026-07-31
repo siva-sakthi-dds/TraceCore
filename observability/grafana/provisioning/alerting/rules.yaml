@@ -1,0 +1,125 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: tracecore-slo-alerts
+    folder: TraceCore
+    interval: 1m
+    rules:
+
+      - uid: tracecore-deploy-pipeline-slowdown
+        title: Deploy Pipeline Slowdown
+        condition: C
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Deploy pipeline p95 latency exceeds 800ms for 2 minutes"
+          description: "Inspect per-stage span durations in the Tempo trace waterfall; check DB connection pool saturation. (Runbook Section 10.3)"
+        data:
+          - refId: A
+            datasourceUid: Prometheus
+            model:
+              expr: histogram_quantile(0.95, sum(rate(tracecore_pipeline_stage_duration_seconds_bucket[2m])) by (le))
+              instant: true
+              refId: A
+          - refId: C
+            datasourceUid: "__expr__"
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0.8]
+              refId: C
+
+      - uid: tracecore-elevated-deploy-failures
+        title: Elevated Deploy Failures
+        condition: C
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Deploy failure rate exceeds 5% over 1 minute"
+          description: "Check the audit log and error logs; consider pausing new deploy triggers. (Runbook Section 10.3)"
+        data:
+          - refId: A
+            datasourceUid: Prometheus
+            model:
+              expr: |
+                sum(rate(tracecore_deployments_failed_total[1m]))
+                /
+                clamp_min(sum(rate(tracecore_deployments_failed_total[1m])) + sum(rate(tracecore_deployments_success_total[1m])), 0.0001)
+              instant: true
+              refId: A
+          - refId: C
+            datasourceUid: "__expr__"
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0.05]
+              refId: C
+
+      - uid: tracecore-security-scan-timeout
+        title: Security-Scan Timeout
+        condition: C
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Security-scan stage p95 latency exceeds 250ms"
+          description: "Investigate scan-stage dependency/mock latency. (Runbook Section 10.3)"
+        data:
+          - refId: A
+            datasourceUid: Prometheus
+            model:
+              expr: histogram_quantile(0.95, sum(rate(tracecore_pipeline_stage_duration_seconds_bucket{stage="security-scan"}[2m])) by (le))
+              instant: true
+              refId: A
+          - refId: C
+            datasourceUid: "__expr__"
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0.25]
+              refId: C
+
+      - uid: tracecore-service-down
+        title: Service Down
+        condition: C
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "/actuator/health has been unreachable for over 30 seconds"
+          description: "Page on-call; restart the app container; verify Postgres connectivity. (Runbook Section 10.3)"
+        data:
+          - refId: A
+            datasourceUid: Prometheus
+            model:
+              expr: up{job="tracecore-app"}
+              instant: true
+              refId: A
+          - refId: C
+            datasourceUid: "__expr__"
+            model:
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: lt
+                    params: [1]
+              refId: C
+
+      # Failed-Login-Spike (>10 failed logins/min from one IP) is detected from the
+      # audit_logs table (LOGIN_FAILED events), not a Prometheus metric, in this
+      # hackathon-scope build. See docs/slos-alerts.md for the manual detection
+      # query against GET /api/v1/admin/audit-logs — a documented, deliberate
+      # trade-off consistent with Section 6.5's migration-strategy reasoning.

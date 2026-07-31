@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TraceCore — Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/theme.css}">
+</head>
+<body>
+<div class="app-shell">
+    <nav class="nav-rail">
+        <div class="brand">⬡ TraceCore</div>
+        <a class="nav-link" href="/dashboard">Command Center</a>
+        <a class="nav-link" href="/incidents">Incidents</a>
+        <a class="nav-link active" href="/admin">Admin</a>
+        <div style="flex:1"></div>
+        <button id="logout-btn" style="margin:8px">Log out</button>
+    </nav>
+
+    <div class="main-area">
+        <div class="status-bar">
+            <span id="system-status" class="status-pill healthy"><span class="status-dot"></span> Checking…</span>
+        </div>
+
+        <div class="content">
+            <div id="admin-guard" class="error-banner" style="display:none">
+                ⚠️ ADMIN role required to view this page.
+            </div>
+
+            <div id="admin-body">
+                <div class="grid-12">
+                    <div class="col-6 card">
+                        <h3 style="margin-bottom:16px">Demo Controls</h3>
+                        <p style="color:var(--text-secondary)">Clears all deploys and incidents so dashboards start fresh between judge visits (Section 14.6).</p>
+                        <button id="reset-demo-btn" class="danger">Reset Demo State</button>
+                    </div>
+                    <div class="col-6 card">
+                        <h3 style="margin-bottom:16px">Create User</h3>
+                        <form id="create-user-form">
+                            <div class="field">
+                                <label for="new-username">Username</label>
+                                <input type="text" id="new-username" required minlength="3">
+                            </div>
+                            <div class="field">
+                                <label for="new-password">Password</label>
+                                <input type="password" id="new-password" required minlength="8">
+                            </div>
+                            <div class="field">
+                                <label for="new-role">Role</label>
+                                <select id="new-role">
+                                    <option value="ENGINEER">ENGINEER</option>
+                                    <option value="ADMIN">ADMIN</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="primary">Create User</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top:24px">
+                    <h3 style="margin-bottom:16px">Audit Log</h3>
+                    <div id="audit-log-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/js/common.js}"></script>
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', async () => {
+        TraceCore.requireAuth();
+        if (!TraceCore.isAdmin()) {
+            document.getElementById('admin-body').style.display = 'none';
+            document.getElementById('admin-guard').style.display = 'flex';
+            return;
+        }
+
+        const auditListEl = document.getElementById('audit-log-list');
+
+        async function loadAuditLogs() {
+            TraceCore.showSkeleton(auditListEl);
+            try {
+                const logs = await TraceCore.api('/api/v1/admin/audit-logs');
+                if (logs.length === 0) {
+                    auditListEl.innerHTML = '<div class="empty-state">No audit events yet.</div>';
+                    return;
+                }
+                const rows = logs.slice(0, 50).map(l => `
+                    <tr>
+                        <td>${l.action}</td>
+                        <td>${l.detail || '—'}</td>
+                        <td>${new Date(l.createdAt).toLocaleString()}</td>
+                    </tr>
+                `).join('');
+                auditListEl.innerHTML = `<table><thead><tr><th>Action</th><th>Detail</th><th>When</th></tr></thead><tbody>${rows}</tbody></table>`;
+            } catch (err) {
+                TraceCore.showError(auditListEl, err.message);
+            }
+        }
+
+        document.getElementById('reset-demo-btn').addEventListener('click', async () => {
+            if (!confirm('Reset all demo deploys and incidents?')) return;
+            try {
+                await TraceCore.api('/api/v1/admin/reset-demo-state', { method: 'POST' });
+                await loadAuditLogs();
+                alert('Demo state reset.');
+            } catch (err) {
+                alert('Failed: ' + err.message);
+            }
+        });
+
+        document.getElementById('create-user-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('new-username').value;
+            const password = document.getElementById('new-password').value;
+            const role = document.getElementById('new-role').value;
+            try {
+                await TraceCore.api('/api/v1/admin/users', {
+                    method: 'POST',
+                    body: JSON.stringify({ username, password, role })
+                });
+                alert('User created.');
+                e.target.reset();
+                await loadAuditLogs();
+            } catch (err) {
+                alert('Failed: ' + err.message);
+            }
+        });
+
+        loadAuditLogs();
+    });
+</script>
+</body>
+</html>

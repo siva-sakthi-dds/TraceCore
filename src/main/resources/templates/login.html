@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TraceCore — Sign In</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/theme.css}">
+</head>
+<body>
+<div class="login-shell">
+    <div class="card login-card">
+        <div class="brand">⬡ TraceCore</div>
+        <p style="color:var(--text-secondary); margin-bottom:24px;">Self-observing DevOps command center</p>
+
+        <div id="login-error" class="error-banner" style="display:none; margin-bottom:16px;"></div>
+
+        <form id="login-form">
+            <div class="field">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required autocomplete="username">
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required autocomplete="current-password">
+            </div>
+            <button type="submit" class="primary" style="width:100%">Sign In</button>
+        </form>
+
+        <p style="color:var(--text-secondary); font-size:0.8rem; margin-top:20px;">
+            Demo: <code>admin.demo</code> / <code>demo.engineer</code> — see README for passwords.
+        </p>
+    </div>
+</div>
+<script th:src="@{/js/common.js}"></script>
+<script th:src="@{/js/login.js}"></script>
+</body>
+</html>

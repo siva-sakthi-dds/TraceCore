@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TraceCore — Command Center</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/theme.css}">
+</head>
+<body>
+<div class="app-shell">
+    <nav class="nav-rail">
+        <div class="brand">⬡ TraceCore</div>
+        <a class="nav-link active" href="/dashboard">Command Center</a>
+        <a class="nav-link" href="/incidents">Incidents</a>
+        <a class="nav-link" href="/admin">Admin</a>
+        <a class="nav-link" href="http://localhost:3000" target="_blank" rel="noopener">Observability ↗</a>
+        <div style="flex:1"></div>
+        <div style="font-size:0.8rem;color:var(--text-secondary);padding:8px;">
+            Signed in as <span id="current-username"></span>
+        </div>
+        <button id="logout-btn" style="margin:8px">Log out</button>
+    </nav>
+
+    <div class="main-area">
+        <div class="status-bar">
+            <span id="system-status" class="status-pill healthy"><span class="status-dot"></span> Checking…</span>
+            <div id="promo-banner" class="promo-banner">
+                <span class="promo-text"></span>
+                <button class="dismiss">✕</button>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="grid-12">
+                <div class="col-3 card card-metric">
+                    <div class="metric-label">Deploy Success Rate</div>
+                    <div class="metric-value" id="metric-success-rate">—</div>
+                </div>
+                <div class="col-3 card card-metric">
+                    <div class="metric-label">Total Deploys</div>
+                    <div class="metric-value" id="metric-total-deploys">—</div>
+                </div>
+                <div class="col-3 card card-metric">
+                    <div class="metric-label">Open Incidents</div>
+                    <div class="metric-value" id="metric-open-incidents">—</div>
+                </div>
+                <div class="col-3 card card-metric">
+                    <div class="metric-label">Uptime</div>
+                    <div class="metric-value">99.9%</div>
+                </div>
+            </div>
+
+            <div class="grid-12">
+                <div class="col-4 card">
+                    <h3 style="margin-bottom:16px">Trigger Deploy</h3>
+                    <div id="deploy-error" class="error-banner" style="display:none;margin-bottom:12px;"></div>
+                    <form id="deploy-form">
+                        <div class="field">
+                            <label for="target-name">Target</label>
+                            <select id="target-name" name="targetName">
+                                <option value="staging">staging</option>
+                                <option value="canary-sim">canary-sim</option>
+                                <option value="production-sim">production-sim</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="primary" style="width:100%">Trigger Deploy</button>
+                    </form>
+
+                    <hr style="border-color:var(--border); margin:20px 0">
+
+                    <h3 style="margin-bottom:16px">Break the Build</h3>
+                    <div class="field">
+                        <label for="chaos-target">Target</label>
+                        <select id="chaos-target">
+                            <option value="staging">staging</option>
+                            <option value="canary-sim">canary-sim</option>
+                            <option value="production-sim">production-sim</option>
+                        </select>
+                    </div>
+                    <button id="chaos-btn" class="danger" style="width:100%">🔥 Break the Build</button>
+                    <div id="chaos-status" style="margin-top:12px"></div>
+                </div>
+
+                <div class="col-8 card">
+                    <h3 style="margin-bottom:16px">Recent Deploys</h3>
+                    <div id="deploys-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/js/common.js}"></script>
+<script th:src="@{/js/dashboard.js}"></script>
+<script th:src="@{/js/chaos.js}"></script>
+</body>
+</html>

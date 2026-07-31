@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TraceCore — Deploy Detail</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/theme.css}">
+</head>
+<body>
+<div class="app-shell">
+    <nav class="nav-rail">
+        <div class="brand">⬡ TraceCore</div>
+        <a class="nav-link" href="/dashboard">Command Center</a>
+        <a class="nav-link" href="/incidents">Incidents</a>
+        <a class="nav-link" href="/admin">Admin</a>
+        <div style="flex:1"></div>
+        <button id="logout-btn" style="margin:8px">Log out</button>
+    </nav>
+
+    <div class="main-area">
+        <div class="status-bar">
+            <span id="system-status" class="status-pill healthy"><span class="status-dot"></span> Checking…</span>
+        </div>
+
+        <div class="content">
+            <h2>Deploy Detail</h2>
+            <div id="deploy-detail-body">
+                <div class="skeleton"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/js/common.js}"></script>
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', async () => {
+        TraceCore.requireAuth();
+        const id = window.location.pathname.split('/').pop();
+        const el = document.getElementById('deploy-detail-body');
+        try {
+            const deploys = await TraceCore.api('/api/v1/deploys');
+            const deploy = deploys.find(d => d.id === id);
+            if (!deploy) {
+                el.innerHTML = '<div class="empty-state">Deploy not found.</div>';
+                return;
+            }
+            const stages = ['build', 'security-scan', 'deploy', 'health-check', 'notify'];
+            const stageClass = deploy.status === 'FAILED' ? 'failed' : (deploy.status === 'SUCCESS' ? 'done' : 'pending');
+            el.innerHTML = `
+                <div class="card" style="margin-bottom:16px">
+                    <div><strong>Target:</strong> ${deploy.targetName}</div>
+                    <div><strong>Status:</strong> <span class="badge ${TraceCore.statusBadgeClass(deploy.status)}">${deploy.status}</span></div>
+                    <div><strong>Trace ID:</strong> ${deploy.traceId || '—'}
+                        <a href="http://localhost:3000/explore" target="_blank" rel="noopener">View Trace ↗</a>
+                    </div>
+                    <div><strong>Started:</strong> ${new Date(deploy.startedAt).toLocaleString()}</div>
+                </div>
+                <div class="stepper">
+                    ${stages.map(s => `<div class="step ${stageClass}"><div style="font-weight:600">${s}</div></div>`).join('')}
+                </div>
+            `;
+        } catch (err) {
+            TraceCore.showError(el, err.message);
+        }
+    });
+</script>
+</body>
+</html>

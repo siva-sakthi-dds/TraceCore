@@ -1,0 +1,179 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": true,
+  "panels": [
+    { "id": 100, "type": "row", "title": "Headline", "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }, "collapsed": false, "panels": [] },
+
+    {
+      "id": 1, "type": "stat", "title": "Deploy Success Rate",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{
+        "refId": "A",
+        "expr": "100 * sum(increase(tracecore_deployments_success_total[15m])) / clamp_min(sum(increase(tracecore_deployments_success_total[15m])) + sum(increase(tracecore_deployments_failed_total[15m])), 1)"
+      }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent", "min": 0, "max": 100,
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "red", "value": null },
+            { "color": "yellow", "value": 95 },
+            { "color": "green", "value": 99 }
+          ] }
+        }, "overrides": []
+      },
+      "options": { "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+
+    {
+      "id": 2, "type": "stat", "title": "p95 Pipeline Latency",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{
+        "refId": "A",
+        "expr": "1000 * histogram_quantile(0.95, sum(rate(tracecore_pipeline_stage_duration_seconds_bucket[5m])) by (le))"
+      }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 600 },
+            { "color": "red", "value": 800 }
+          ] }
+        }, "overrides": []
+      },
+      "options": { "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+
+    {
+      "id": 3, "type": "stat", "title": "Open Incidents",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "refId": "A", "expr": "tracecore_incidents_open" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 1 },
+            { "color": "red", "value": 3 }
+          ] }
+        }, "overrides": []
+      },
+      "options": { "graphMode": "none", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+
+    {
+      "id": 4, "type": "stat", "title": "Uptime (Service Health)",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "refId": "A", "expr": "avg_over_time(up{job=\"tracecore-app\"}[1h]) * 100" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent", "min": 0, "max": 100,
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "red", "value": null },
+            { "color": "yellow", "value": 99 },
+            { "color": "green", "value": 99.5 }
+          ] }
+        }, "overrides": []
+      },
+      "options": { "graphMode": "area", "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+
+    { "id": 101, "type": "row", "title": "Metrics", "gridPos": { "h": 1, "w": 24, "x": 0, "y": 6 }, "collapsed": false, "panels": [] },
+
+    {
+      "id": 10, "type": "timeseries", "title": "Request Rate (req/s)",
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 7 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(rate(http_server_requests_seconds_count{application=\"tracecore\"}[1m])) by (uri)", "legendFormat": "{{uri}}" }],
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] }
+    },
+    {
+      "id": 11, "type": "timeseries", "title": "Latency Percentiles (p50/p95/p99)",
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 7 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "1000 * histogram_quantile(0.50, sum(rate(http_server_requests_seconds_bucket{application=\"tracecore\"}[5m])) by (le))", "legendFormat": "p50" },
+        { "refId": "B", "expr": "1000 * histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{application=\"tracecore\"}[5m])) by (le))", "legendFormat": "p95" },
+        { "refId": "C", "expr": "1000 * histogram_quantile(0.99, sum(rate(http_server_requests_seconds_bucket{application=\"tracecore\"}[5m])) by (le))", "legendFormat": "p99" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ms" }, "overrides": [] }
+    },
+    {
+      "id": 12, "type": "timeseries", "title": "Error Rate (5xx %)",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 7 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{
+        "refId": "A",
+        "expr": "100 * sum(rate(http_server_requests_seconds_count{application=\"tracecore\", status=~\"5..\"}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count{application=\"tracecore\"}[5m])), 0.0001)"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent" }, "overrides": [] }
+    },
+
+    { "id": 102, "type": "row", "title": "Traces", "gridPos": { "h": 1, "w": 24, "x": 0, "y": 15 }, "collapsed": false, "panels": [] },
+
+    {
+      "id": 20, "type": "table", "title": "Recent Traces (filter by $deployId)",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 16 },
+      "datasource": { "type": "tempo", "uid": "Tempo" },
+      "targets": [{
+        "refId": "A",
+        "queryType": "search",
+        "filters": [
+          { "id": "service-name", "operator": "=", "scope": "resource", "tag": "service.name", "value": ["tracecore"] },
+          { "id": "deploy-id", "operator": "=", "tag": "deploy.id", "value": ["$deployId"] }
+        ],
+        "limit": 50
+      }]
+    },
+
+    { "id": 103, "type": "row", "title": "Logs", "gridPos": { "h": 1, "w": 24, "x": 0, "y": 24 }, "collapsed": false, "panels": [] },
+
+    {
+      "id": 30, "type": "logs", "title": "Structured Logs (filter by $traceId)",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 25 },
+      "datasource": { "type": "loki", "uid": "Loki" },
+      "options": { "showTime": true, "showLabels": false, "wrapLogMessage": true, "sortOrder": "Descending" },
+      "targets": [{
+        "refId": "A",
+        "expr": "{job=\"tracecore\"} |= `$traceId`"
+      }]
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": ["tracecore", "row-52", "devops"],
+  "templating": {
+    "list": [
+      {
+        "name": "deployId",
+        "type": "textbox",
+        "label": "Deploy ID",
+        "current": { "value": "", "text": "" },
+        "query": ""
+      },
+      {
+        "name": "traceId",
+        "type": "textbox",
+        "label": "Trace ID",
+        "current": { "value": "", "text": "" },
+        "query": ""
+      }
+    ]
+  },
+  "time": { "from": "now-1h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "TraceCore — Unified Observability Dashboard",
+  "uid": "tracecore-unified",
+  "version": 1,
+  "weekStart": ""
+}
